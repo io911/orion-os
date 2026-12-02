@@ -33,3 +33,4 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     systemctl disable getty@tty2.service
 
 RUN echo 'force_drivers+=" i915 "' > /etc/dracut.conf.d/intel-kms.conf
+RUN dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
