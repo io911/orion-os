@@ -15,7 +15,7 @@ RUN dnf -y install --setopt=max_parallel_downloads=10 \
       'dnf5-command(copr)' \
     && dnf -y copr enable yalter/niri \
     && dnf -y swap ffmpeg-free ffmpeg --allowerasing \
-    && dnf -y install --setopt=keepcache=1 \
+    && dnf -y install \
         --skip-broken \
         --nodocs \
         --exclude=amd-ucode-firmware,amd-gpu-firmware \
@@ -32,5 +32,4 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     systemctl enable systemd-networkd systemd-resolved iwd ly@tty2.service && \
     systemctl disable getty@tty2.service
 
-RUN echo 'force_drivers+=" i915 "' > /etc/dracut.conf.d/intel-kms.conf
 RUN dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
