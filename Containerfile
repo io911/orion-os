@@ -33,4 +33,7 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     systemctl disable getty@tty2.service && \
     semanage fcontext -a -t xdm_rw_etc_t "/etc/ly(/.*)?" && \
     restorecon -Rv /etc/ly && \
+    mkdir -p /usr/lib/systemd/system/ly@.service.d && \
+    printf '[Unit]\nAfter=systemd-vconsole-setup.service dev-dri-card1.device\nWants=dev-dri-card1.device\n\n[Service]\nExecStartPre=/usr/lib/systemd/systemd-vconsole-setup\n' \
+    > /usr/lib/systemd/system/ly@.service.d/wait-i915.conf && \
     dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
