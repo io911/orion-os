@@ -30,6 +30,7 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf && \
     echo "LANG=en_US.UTF-8" > /etc/locale.conf && \
     systemctl enable systemd-networkd systemd-resolved iwd ly@tty2.service && \
-    systemctl disable getty@tty2.service
-
-RUN dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
+    systemctl disable getty@tty2.service && \
+    semanage fcontext -a -t xdm_rw_etc_t "/etc/ly(/.*)?" && \
+    restorecon -Rv /etc/ly && \
+    dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
