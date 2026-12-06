@@ -31,5 +31,4 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     echo "LANG=en_US.UTF-8" > /etc/locale.conf && \
     systemctl enable systemd-networkd systemd-resolved iwd ly@tty2.service && \
     systemctl disable getty@tty2.service && \
-    rm -rf /usr/lib/systemd/system/ly@.service.d && \
     dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
