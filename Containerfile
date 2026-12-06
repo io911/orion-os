@@ -31,4 +31,6 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     echo "LANG=en_US.UTF-8" > /etc/locale.conf && \
     systemctl enable systemd-networkd systemd-resolved iwd ly@tty2.service && \
     systemctl disable getty@tty2.service && \
+    printf 'KEYMAP="us"\nFONT="latarcyrheb-sun32"\n' > /etc/vconsole.conf && \
+    printf '#!/bin/sh\nfor _ in $(seq 1 20); do\n    [ -e /sys/class/drm/card1-eDP-1/enabled ] && [ "$(cat /sys/class/drm/card1-eDP-1/enabled)" = "enabled" ] && break\n    sleep 0.1\ndone\n/usr/bin/setfont -C /dev/tty2 latarcyrheb-sun32\n' > /etc/ly/startup.sh && \
     dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
