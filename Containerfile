@@ -32,5 +32,6 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     systemctl enable systemd-networkd systemd-resolved iwd ly@tty2.service && \
     systemctl disable getty@tty2.service && \
     printf 'KEYMAP="us"\nFONT="latarcyrheb-sun32"\n' > /etc/vconsole.conf && \
-    printf '#!/bin/sh\nfor _ in $(seq 1 20); do\n    [ -e /sys/class/drm/card1-eDP-1/enabled ] && [ "$(cat /sys/class/drm/card1-eDP-1/enabled)" = "enabled" ] && break\n    sleep 0.1\ndone\n/usr/bin/setfont -C /dev/tty2 latarcyrheb-sun32\n' > /etc/ly/startup.sh && \
+    printf '#!/bin/sh\nfor _ in $(seq 1 40); do\n    grep -q "i915drmfb" /proc/fb 2>/dev/null && break\n    sleep 0.1\ndone\n/usr/bin/setfont -C /dev/tty2 latarcyrheb-sun32\n' > /etc/ly/startup.sh && \
+    chcon -R -t xdm_rw_etc_t /etc/ly && \
     dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
