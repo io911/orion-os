@@ -33,5 +33,4 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     systemctl disable getty@tty2.service && \
     printf 'KEYMAP="us"\nFONT="latarcyrheb-sun32"\n' > /etc/vconsole.conf && \
     printf '#!/bin/sh\n/usr/bin/setfont -C /dev/tty2 latarcyrheb-sun32\n' > /etc/ly/startup.sh && \
-    chcon -R system_u:object_r:xdm_rw_etc_t:s0 /etc/ly && \
     dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
