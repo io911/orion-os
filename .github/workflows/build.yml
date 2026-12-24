@@ -58,6 +58,7 @@ jobs:
               -e CHUNKAH_CONFIG_STR="$(sudo podman inspect ${IMG})" \
               ${{ env.BASE_IMAGE }} \
               chunkah build \
+                --rootfs /chunkah \
                 --compressed \
                 --prune /sysroot/ \
                 --label ostree.commit- \
