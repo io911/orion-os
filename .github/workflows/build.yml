@@ -23,7 +23,6 @@ jobs:
       packages: write
 
     steps:
-      # Free up disk space before heavy image builds & rechunking
       - name: Free Disk Space
         if: github.event_name == 'schedule'
         uses: jlumbroso/free-disk-space@main
@@ -39,20 +38,19 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      # STEP 1: Build & Rechunk with chunkah (strips OSTree metadata for composefs)
-      - name: Build and Rechunk Bootc Image
+      - name: Build, Rechunk, and Push Bootc Image
         run: |
           IMAGE_LOWER=$(echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
+          IMG="${IMAGE_LOWER}:unoptimized"
 
-          # 1a. Build raw local bootc image
+          # 1. Build raw local bootc image
           sudo podman build \
             --build-arg BASE_IMAGE=${{ env.BASE_IMAGE }} \
-            -t ${IMAGE_LOWER}:unoptimized \
+            -t ${IMG} \
             -f ./Containerfile .
 
-          # 1b. Rechunk with --chunkah on main branch pushes or schedule
+          # 2. Rechunk & push directly to GHCR on main branch pushes or schedule
           if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.event_name }}" = "schedule" ]; then
-            IMG="${IMAGE_LOWER}:unoptimized"
             sudo podman run --rm \
               --mount=type=image,src=${IMG},dest=/chunkah \
               -e CHUNKAH_CONFIG_STR="$(sudo podman inspect ${IMG})" \
@@ -60,20 +58,10 @@ jobs:
               /usr/libexec/bootc-base-imagectl rechunk --chunkah > /tmp/chunked.tar
 
             sudo podman rmi ${IMG}
-            LOADED_OUT=$(sudo podman load -i /tmp/chunked.tar)
-            rm -f /tmp/chunked.tar
 
-            LOADED_IMAGE=$(echo "${LOADED_OUT}" | awk '/Loaded image:/ {print $3}')
-            if [ "${LOADED_IMAGE}" != "${IMAGE_LOWER}:latest" ]; then
-              sudo podman tag "${LOADED_IMAGE}" "${IMAGE_LOWER}:latest"
-              sudo podman rmi "${LOADED_IMAGE}"
-            fi
+            skopeo copy \
+              --dest-compress-format=zstd:chunked \
+              --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
+              oci-archive:/tmp/chunked.tar \
+              docker://${IMAGE_LOWER}:latest
           fi
-
-      # STEP 2: Authenticate and Push Production Container
-      - name: Push Container to GitHub Packages
-        if: github.ref == 'refs/heads/main' || github.event_name == 'schedule'
-        run: |
-          IMAGE_LOWER=$(echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
-          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u ${{ github.actor }} --password-stdin
-          sudo podman push --compression-format=zstd:chunked ${IMAGE_LOWER}:latest
