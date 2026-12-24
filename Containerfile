@@ -10,8 +10,8 @@ ENV LANG=en_US.UTF-8 \
 # 1. Consolidated DNF transaction with persistent package cache enablement
 RUN dnf -y install --setopt=max_parallel_downloads=10 \
       glibc-langpack-en \
-      https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
-      https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm \
+      https://rpmfusion.org(rpm -E %fedora).noarch.rpm \
+      https://rpmfusion.org(rpm -E %fedora).noarch.rpm \
       'dnf5-command(copr)' \
     && dnf -y copr enable yalter/niri \
     && dnf -y swap ffmpeg-free ffmpeg --allowerasing \
@@ -31,4 +31,7 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     echo "LANG=en_US.UTF-8" > /etc/locale.conf && \
     systemctl enable systemd-networkd systemd-resolved iwd ly@tty2.service && \
     systemctl disable getty@tty2.service && \
-    dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
+    dnf -y clean all && rm -rf /var/cache/libdnf5/* /tmp/* /var/tmp/*
+
+# 3. Validate image layout for bootc
+RUN bootc container lint
