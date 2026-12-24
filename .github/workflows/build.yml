@@ -51,17 +51,20 @@ jobs:
 
           # 2. Rechunk & push directly to GHCR on main branch pushes or schedule
           if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.event_name }}" = "schedule" ]; then
+            mkdir -p /tmp/chunked-oci
             sudo podman run --rm \
               --mount=type=image,src=${IMG},dest=/chunkah \
+              -v /tmp/chunked-oci:/out:Z \
               -e CHUNKAH_CONFIG_STR="$(sudo podman inspect ${IMG})" \
               ${{ env.BASE_IMAGE }} \
-              /usr/libexec/bootc-base-imagectl rechunk --chunkah > /tmp/chunked.tar
+              /usr/libexec/bootc-base-imagectl rechunk --chunkah -- --compressed --output oci:/out
 
             sudo podman rmi ${IMG}
 
             skopeo copy \
-              --dest-compress-format=zstd:chunked \
               --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
-              oci-archive:/tmp/chunked.tar \
+              oci:/tmp/chunked-oci \
               docker://${IMAGE_LOWER}:latest
+
+            rm -rf /tmp/chunked-oci
           fi
