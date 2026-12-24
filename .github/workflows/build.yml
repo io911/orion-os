@@ -51,10 +51,10 @@ jobs:
 
           # 2. Rechunk & push directly to GHCR on main branch pushes or schedule
           if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.event_name }}" = "schedule" ]; then
-            mkdir -p /tmp/chunked-oci
+            rm -rf /tmp/chunked-oci
             sudo podman run --rm \
               --mount=type=image,src=${IMG},dest=/chunkah \
-              -v /tmp/chunked-oci:/out:Z \
+              -v /tmp:/out:Z \
               -e CHUNKAH_CONFIG_STR="$(sudo podman inspect ${IMG})" \
               ${{ env.BASE_IMAGE }} \
               chunkah build \
@@ -63,7 +63,7 @@ jobs:
                 --prune /sysroot/ \
                 --label ostree.commit- \
                 --label ostree.final-diffid- \
-                --output oci:/out
+                --output oci:/out/chunked-oci
 
             sudo podman rmi ${IMG}
 
