@@ -64,8 +64,10 @@ jobs:
             rm -f /tmp/chunked.tar
 
             LOADED_IMAGE=$(echo "${LOADED_OUT}" | awk '/Loaded image:/ {print $3}')
-            sudo podman tag "${LOADED_IMAGE}" "${IMAGE_LOWER}:latest"
-            sudo podman rmi "${LOADED_IMAGE}"
+            if [ "${LOADED_IMAGE}" != "${IMAGE_LOWER}:latest" ]; then
+              sudo podman tag "${LOADED_IMAGE}" "${IMAGE_LOWER}:latest"
+              sudo podman rmi "${LOADED_IMAGE}"
+            fi
           fi
 
       # STEP 2: Authenticate and Push Production Container
