@@ -53,15 +53,19 @@ jobs:
           # 1b. Rechunk with --chunkah on main branch pushes or schedule
           if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.event_name }}" = "schedule" ]; then
             IMG="${IMAGE_LOWER}:unoptimized"
-            LOADED_OUT=$(sudo podman run --rm \
+            sudo podman run --rm \
               --mount=type=image,src=${IMG},dest=/chunkah \
               -e CHUNKAH_CONFIG_STR="$(sudo podman inspect ${IMG})" \
               ${{ env.BASE_IMAGE }} \
-              /usr/libexec/bootc-base-imagectl rechunk --chunkah | sudo podman load)
+              /usr/libexec/bootc-base-imagectl rechunk --chunkah > /tmp/chunked.tar
+
+            sudo podman rmi ${IMG}
+            LOADED_OUT=$(sudo podman load -i /tmp/chunked.tar)
+            rm -f /tmp/chunked.tar
 
             LOADED_IMAGE=$(echo "${LOADED_OUT}" | awk '/Loaded image:/ {print $3}')
             sudo podman tag "${LOADED_IMAGE}" "${IMAGE_LOWER}:latest"
-            sudo podman rmi "${LOADED_IMAGE}" "${IMAGE_LOWER}:unoptimized"
+            sudo podman rmi "${LOADED_IMAGE}"
           fi
 
       # STEP 2: Authenticate and Push Production Container
