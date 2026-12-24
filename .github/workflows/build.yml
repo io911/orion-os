@@ -72,5 +72,5 @@ jobs:
               oci:/tmp/chunked-oci \
               docker://${IMAGE_LOWER}:latest
 
-            rm -rf /tmp/chunked-oci
+            sudo rm -rf /tmp/chunked-oci
           fi
