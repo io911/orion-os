@@ -10,8 +10,8 @@ ENV LANG=en_US.UTF-8 \
 # 1. Consolidated DNF transaction with persistent package cache enablement
 RUN dnf -y install --setopt=max_parallel_downloads=10 \
       glibc-langpack-en \
-      https://rpmfusion.org(rpm -E %fedora).noarch.rpm \
-      https://rpmfusion.org(rpm -E %fedora).noarch.rpm \
+      https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
+      https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm \
       'dnf5-command(copr)' \
     && dnf -y copr enable yalter/niri \
     && dnf -y swap ffmpeg-free ffmpeg --allowerasing \
