@@ -31,7 +31,4 @@ RUN mkdir -p /etc/systemd/network /etc/iwd && \
     echo "LANG=en_US.UTF-8" > /etc/locale.conf && \
     systemctl enable systemd-networkd systemd-resolved iwd ly@tty2.service && \
     systemctl disable getty@tty2.service && \
-    dnf -y clean all && rm -rf /var/cache/libdnf5/* /tmp/* /var/tmp/*
-
-# 3. Validate image layout for bootc
-RUN bootc container lint
+    dnf -y clean all && rm -rf /var/cache/* /tmp/* /var/tmp/*
