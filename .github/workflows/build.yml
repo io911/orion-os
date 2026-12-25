@@ -23,6 +23,7 @@ jobs:
       packages: write
 
     steps:
+      # Free up disk space before heavy image builds & rechunking
       - name: Free Disk Space
         if: github.event_name == 'schedule'
         uses: jlumbroso/free-disk-space@main
@@ -38,39 +39,41 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Build, Rechunk, and Push Bootc Image
+      # STEP 1: Build & Rechunk in a single shell block
+      - name: Build and Rechunk Bootc Image
         run: |
           IMAGE_LOWER=$(echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
-          IMG="${IMAGE_LOWER}:unoptimized"
 
-          # 1. Build raw local bootc image
+          # 1a. Build raw local bootc image
           sudo podman build \
             --build-arg BASE_IMAGE=${{ env.BASE_IMAGE }} \
-            -t ${IMG} \
+            -t ${IMAGE_LOWER}:unoptimized \
             -f ./Containerfile .
 
-          # 2. Rechunk & push directly to GHCR on main branch pushes or schedule
+          # 1b. Rechunk image ONLY on main branch pushes or schedule
           if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.event_name }}" = "schedule" ]; then
-            rm -rf /tmp/chunked-oci
-            sudo podman run --rm \
-              --mount=type=image,src=${IMG},dest=/chunkah \
-              -v /tmp:/out:Z \
-              -e CHUNKAH_CONFIG_STR="$(sudo podman inspect ${IMG})" \
+            sudo mkdir -p /tmp/mock-bin
+            echo -e '#!/bin/sh\nexit 0' | sudo tee /tmp/mock-bin/systemctl > /dev/null
+            sudo chmod +x /tmp/mock-bin/systemctl
+
+            sudo podman run --rm --privileged \
+              -v /var/lib/containers:/var/lib/containers \
+              -v /tmp/mock-bin/systemctl:/usr/bin/systemctl:ro \
+              -v /tmp/mock-bin/systemctl:/usr/sbin/systemctl:ro \
+              --tmpfs /tmp:rw,size=8G \
               ${{ env.BASE_IMAGE }} \
-              chunkah build \
-                --rootfs /chunkah \
-                --compressed \
-                --prune /sysroot/ \
-                --label ostree.commit- \
-                --label ostree.final-diffid- \
-                --output oci:/out/chunked-oci
+              /usr/libexec/bootc-base-imagectl rechunk \
+              ${IMAGE_LOWER}:unoptimized \
+              ${IMAGE_LOWER}:latest
 
-            sudo podman rmi ${IMG}
-
-            skopeo copy \
-              --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
-              oci:/tmp/chunked-oci \
-              docker://${IMAGE_LOWER}:latest
-
-            sudo rm -rf /tmp/chunked-oci
+            # Free up disk space immediately before push step
+            sudo podman rmi ${IMAGE_LOWER}:unoptimized
           fi
+
+      # STEP 2: Authenticate and Push Production Container
+      - name: Push Container to GitHub Packages
+        if: github.ref == 'refs/heads/main' || github.event_name == 'schedule'
+        run: |
+          IMAGE_LOWER=$(echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u ${{ github.actor }} --password-stdin
+          sudo podman push --compression-format=zstd:chunked ${IMAGE_LOWER}:latest
